@@ -251,9 +251,9 @@ def uuid7():
     """
     Custom function to generate a UUIDv7 (time-based UUID) as per
     https://www.rfc-editor.org/rfc/rfc9562.html#name-uuid-version-7.
-    NB! Although uuid.UUID() has a version parameter, we cannot set it to 7
-    as of 2025-06-07 because UUID7 isn't part of the module--it it were,
-    this function would be redundant.
+
+    Note: Although uuid.UUID() has a version parameter, we cannot set it to 7
+    manually in current Python versions (< 3.14).
     """
 
     # Initialise random bytearray

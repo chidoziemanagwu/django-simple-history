@@ -33,6 +33,7 @@ from django.utils.encoding import smart_str
 from django.utils.functional import cached_property
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
+from django.utils.module_loading import import_string 
 
 from . import exceptions, utils
 from .manager import (
@@ -424,22 +425,24 @@ class HistoricalRecords:
         return history_change_reason_field
 
     def _get_history_id_field(self):
+
         if self.history_id_field:
             history_id_field = self.history_id_field.clone()
             history_id_field.primary_key = True
             history_id_field.editable = False
         elif getattr(settings, "SIMPLE_HISTORY_HISTORY_ID_USE_UUID", False):
-            uuid_version = getattr(
-                settings, "SIMPLE_HISTORY_HISTORY_ID_UUID_VERSION", 4
+            # Get the generator path (defaults to uuid4 if not specified)
+            generator_path = getattr(
+                settings, "SIMPLE_HISTORY_HISTORY_ID_GENERATOR", "uuid.uuid4"
             )
-            if uuid_version == 4:
-                uuid_default = uuid.uuid4
-            elif uuid_version == 7:
-                uuid_default = utils.uuid7
-            else:
+            try:
+                uuid_default = import_string(generator_path)
+            except (ImportError, AttributeError):
                 raise ImproperlyConfigured(
-                    "SIMPLE_HISTORY_HISTORY_ID_UUID_VERSION must be either 4 or 7"
+                    f"The path '{generator_path}' for SIMPLE_HISTORY_HISTORY_ID_GENERATOR "
+                    "could not be loaded."
                 )
+            
             history_id_field = models.UUIDField(
                 primary_key=True, default=uuid_default, editable=False
             )
@@ -447,7 +450,8 @@ class HistoricalRecords:
             history_id_field = models.AutoField(primary_key=True)
 
         return history_id_field
-
+    
+    
     def _get_history_user_fields(self):
         if self.user_id_field is not None:
             # Tracking user using explicit id rather than Django ForeignKey
